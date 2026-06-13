@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glass Onion — Console</title>
+<script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<style>
+  :root{--bg:#0B142E;--panel:#14224A;--line:#2A3C70;--cyan:#22D3EE;--teal:#2DD4BF;--amber:#FBBF24;--red:#F87171;--txt:#EAF0FB;--muted:#93A6CE;}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI",Roboto,Arial,sans-serif}
+  .wrap{max-width:1280px;margin:0 auto;padding:20px}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{font-size:22px;margin:0}h1 .go{color:var(--cyan)}
+  .sub{color:var(--muted);font-size:13px}
+  .tag{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--cyan);border:1px solid var(--line);border-radius:20px;padding:6px 12px}
+  .controls{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{background:transparent;color:var(--muted);border:none;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer}
+  .seg button.active{background:var(--cyan);color:#06203a}
+  label.k{font-size:11px;letter-spacing:1px;color:var(--muted);font-weight:700;display:block;margin-bottom:5px}
+  input[type=range]{vertical-align:middle}
+  .rv{font-weight:800;color:var(--cyan)}
+  .regen{margin-left:auto;background:#1B2B57;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}@media(max-width:980px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h3{margin:0 0 8px;font-size:12px;letter-spacing:1.3px;color:var(--muted)}
+  #net{height:520px;border-radius:10px;background:#0c1733;border:1px solid var(--line)}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .m{border-radius:11px;padding:12px;border:1px solid var(--line)}.m.s{background:#16203f}.m.f{background:linear-gradient(160deg,#103a45,#0d2150);border-color:#1c6a78}
+  .m .t{font-size:12px;font-weight:800}.m.s .t{color:var(--red)}.m.f .t{color:var(--teal)}
+  .big{font-size:30px;font-weight:800}.row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}.row b{color:var(--txt)}
+  .delta{margin-top:12px;text-align:center;background:#0e2647;border:1px solid #1c6a78;border-radius:11px;padding:10px}.delta .n{font-size:26px;font-weight:800;color:var(--cyan)}
+  .mini{background:#101e44;border:1px solid var(--line);border-radius:11px;padding:11px;margin-top:10px;font-size:12px;color:var(--muted)}.mini b{color:var(--txt)}
+  #detail{margin-top:10px;font-size:12.5px;white-space:pre-wrap;line-height:1.5;color:#cfe0ff;min-height:40px}
+  .strbtn{margin-top:8px;background:var(--amber);color:#3a2900;border:none;border-radius:9px;padding:9px 14px;font-weight:800;cursor:pointer;display:none}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:8px}
+  .legend i{width:11px;height:11px;display:inline-block;margin-right:5px;vertical-align:middle}
+</style></head>
+<body><div class="wrap">
+  <div class="top"><div style="font-size:26px">🧅</div>
+    <div><h1><span class="go">Glass Onion</span> — Federated Mule Console</h1>
+    <div class="sub">Live money-flow graph · siloed vs federated · click any node for its case file & STR</div></div>
+    <div class="tag">PS #2 · BOI × IIT-H</div></div>
+
+  <div class="controls">
+    <div><label class="k">VIEW</label><div class="seg" id="seg">
+      <button data-mode="silo" class="active">Banks alone</button>
+      <button data-mode="fed">Federated</button></div></div>
+    <div><label class="k">FEDERATION ROUNDS</label>
+      <input id="rounds" type="range" min="1" max="12" value="8"> <span class="rv" id="rv">8</span></div>
+    <button class="regen" id="regen">↻ New scenario</button>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h3 id="gtitle">MONEY-FLOW NETWORK</h3>
+      <div id="net"></div>
+      <div class="legend">
+        <span><i style="background:#5C6E9C;border-radius:50%"></i>legit</span>
+        <span><i style="background:#2DD4BF;border-radius:50%"></i>mule caught</span>
+        <span><i style="border:2px solid #F87171;border-radius:50%"></i>mule missed</span>
+        <span><i style="background:#22D3EE;transform:rotate(45deg)"></i>cross-bank ring</span>
+        <span><i style="background:#FBBF24"></i>ring money-flow</span>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>SYSTEM-WIDE DETECTION · <span id="ntest"></span> test accounts</h3>
+        <div class="cmp">
+          <div class="m s"><div class="t">⛔ BANKS ALONE</div><div class="big" id="sr">0%</div>
+            <div class="row"><span>Caught</span><b id="sc">0</b></div><div class="row"><span>Missed</span><b id="sm">0</b></div></div>
+          <div class="m f"><div class="t">✓ GLASS ONION</div><div class="big" id="fr">0%</div>
+            <div class="row"><span>Caught</span><b id="fc">0</b></div><div class="row"><span>Missed</span><b id="fm">0</b></div></div>
+        </div>
+        <div class="delta"><div class="n">+<span id="extra">0</span> mules</div><div style="font-size:11px;color:var(--muted)">caught by federation that no single bank could</div></div>
+        <div class="mini" id="ring"></div>
+        <div class="mini">🔒 <b>0 customer records</b> shared between banks · only <b><span id="re">8</span></b> rounds of weight averaging crossed boundaries.</div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>CASE FILE</h3>
+        <div id="detail">Click a node in the graph to see its rule-based + ML case file.</div>
+        <button class="strbtn" id="strbtn">⬇ Generate STR (PDF)</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let mode="silo", selected=null, network=null;
+const $=id=>document.getElementById(id);
+const rounds=()=>+$("rounds").value;
+
+async function loadCompare(){
+  const d=await (await fetch(`/api/compare?rounds=${rounds()}`)).json();
+  $("ntest").textContent=d.n_test;
+  $("sr").textContent=Math.round(d.siloed.recall*100)+"%";
+  $("fr").textContent=Math.round(d.federated.recall*100)+"%";
+  $("sc").textContent=`${d.siloed.TP} / ${d.total_mules}`; $("sm").textContent=d.siloed.FN;
+  $("fc").textContent=`${d.federated.TP} / ${d.total_mules}`; $("fm").textContent=d.federated.FN;
+  $("extra").textContent=d.extra_mules_caught; $("re").textContent=d.rounds;
+  $("ring").innerHTML=`🔓 <b>Cross-bank ring:</b> caught <b>${d.ring.siloed}/${d.ring.total}</b> by banks alone, `+
+    `<b style="color:var(--cyan)">${d.ring.federated}/${d.ring.total}</b> federated · ≈₹${d.fraud_intercepted_lakh}L extra fraud intercepted.`;
+}
+async function loadGraph(){
+  const d=await (await fetch(`/api/graph?mode=${mode}&rounds=${rounds()}`)).json();
+  $("gtitle").textContent = mode==="silo"
+    ? "MONEY-FLOW NETWORK — banks alone: ring fragments slip through"
+    : "MONEY-FLOW NETWORK — federated: the ring lights up";
+  const nodes=d.nodes.map(n=>({
+    id:n.id, label:"#"+n.id, shape:n.inRing?"diamond":"dot",
+    size:n.inRing?17:(n.label?12:8),
+    color:{background:n.label?(n.detected?"#2DD4BF":"#0c1733"):"#5C6E9C",
+           border:n.inRing?(n.detected?"#22D3EE":"#F87171"):(n.label&&!n.detected?"#F87171":"#2DD4BF")},
+    borderWidth:n.inRing?3:2,
+    font:{color:"#9FB3D9",size:10},
+    title:`${n.bankName} · ${n.typ} · risk ${n.score}`
+  }));
+  const edges=d.edges.map(e=>({from:e.src,to:e.dst,arrows:"to",
+    color:{color:e.ring?"#FBBF24":(e.cross?"#5774c0":"#33457a")},width:e.ring?3.5:1}));
+  const data={nodes:new vis.DataSet(nodes),edges:new vis.DataSet(edges)};
+  const opts={physics:{stabilization:true,barnesHut:{gravitationalConstant:-9000,springLength:120}},
+    interaction:{hover:true},nodes:{borderWidthSelected:4}};
+  if(!network){network=new vis.Network($("net"),data,opts);
+    network.on("click",p=>{ if(p.nodes.length){ selected=p.nodes[0]; loadDetail(selected);} });
+  } else network.setData(data);
+}
+async function loadDetail(id){
+  $("detail").textContent="Loading…";
+  const d=await (await fetch(`/api/account/${id}?rounds=${rounds()}`)).json();
+  $("detail").textContent=d.narrative;
+  const b=$("strbtn"); b.style.display="inline-block"; b.onclick=()=>window.open(`/api/str/${id}?rounds=${rounds()}`,"_blank");
+}
+function refresh(){loadCompare();loadGraph();if(selected!=null)loadDetail(selected);}
+$("seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  mode=b.dataset.mode;[...$("seg").children].forEach(x=>x.classList.toggle("active",x===b));loadGraph();});
+$("rounds").addEventListener("input",()=>{$("rv").textContent=$("rounds").value;refresh();});
+$("regen").addEventListener("click",async()=>{await fetch("/api/regenerate",{method:"POST"});selected=null;$("strbtn").style.display="none";$("detail").textContent="New scenario generated. Click a node.";refresh();});
+refresh();
+</script></body></html>

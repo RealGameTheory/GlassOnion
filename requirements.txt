@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+numpy
+pandas
+scikit-learn
+networkx
+python-louvain
+matplotlib
+reportlab
+requests
+pydantic
+python-multipart
+httpx
+# optional (production branches): xgboost, shap, flwr (Flower for real cross-machine FL)

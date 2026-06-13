@@ -1,0 +1,9 @@
+# Glass Onion backend. (Jube runs from its OWN repo's compose — see README §Jube.)
+services:
+  backend:
+    build: .
+    ports: ["8000:8000"]
+    env_file: [.env]
+    environment:
+      - MULE_VALUE_LAKH=3.5
+    # To use a running Jube instance, set JUBE_URL in .env and ensure networking.
